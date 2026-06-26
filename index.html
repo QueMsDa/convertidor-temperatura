@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertidor de Temperatura</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f13;
+      color: #e8e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    header p { color: #7c7c96; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .5rem; }
+    header h1 { font-size: 2rem; font-weight: 700; }
+
+    .card {
+      background: #18181f;
+      border: 1px solid #2a2a38;
+      border-radius: 12px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .unit-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: .4rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab {
+      padding: .55rem;
+      border-radius: 8px;
+      border: 1px solid #2a2a38;
+      background: none;
+      color: #b0b0c8;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      text-align: center;
+    }
+    .tab.active { background: #6060e0; border-color: #6060e0; color: #fff; }
+    .tab:hover:not(.active) { border-color: #6060e0; color: #e8e8f0; }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+      margin-bottom: 1.25rem;
+    }
+    .input-group label { font-size: .8rem; color: #7c7c96; text-transform: uppercase; letter-spacing: .06em; }
+
+    input[type="number"] {
+      background: #0f0f13;
+      border: 1px solid #2a2a38;
+      border-radius: 8px;
+      color: #e8e8f0;
+      padding: .65rem 1rem;
+      font-size: 1.1rem;
+      width: 100%;
+      transition: border-color .2s;
+    }
+    input:focus { outline: none; border-color: #6060e0; }
+    input::placeholder { color: #4a4a60; }
+
+    .results { display: flex; flex-direction: column; gap: .6rem; }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .85rem 1rem;
+      background: #0f0f13;
+      border: 1px solid #2a2a38;
+      border-radius: 10px;
+      transition: border-color .2s;
+    }
+    .result-row.highlight { border-color: #6060e0; }
+
+    .result-row__label { font-size: .85rem; color: #7c7c96; }
+    .result-row__value { font-size: 1.3rem; font-weight: 700; color: #e8e8f0; }
+    .result-row__unit { font-size: .85rem; color: #7c7c96; margin-left: .35rem; }
+
+    .formula-note {
+      margin-top: 1rem;
+      padding: .75rem 1rem;
+      background: #0f0f13;
+      border-radius: 8px;
+      font-size: .8rem;
+      color: #5a5a72;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p>Herramienta de conversión</p>
+  <h1>Convertidor de Temperatura</h1>
+</header>
+
+<div class="card">
+  <div class="unit-tabs">
+    <button class="tab active" onclick="setUnit('C')">°C Celsius</button>
+    <button class="tab" onclick="setUnit('F')">°F Fahrenheit</button>
+    <button class="tab" onclick="setUnit('K')">K Kelvin</button>
+  </div>
+
+  <div class="input-group">
+    <label id="inputLabel">Temperatura en Celsius</label>
+    <input type="number" id="tempInput" placeholder="Ingresa un valor…" oninput="convert()" step="any" />
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <p class="formula-note" id="formulaNote">°C → °F: (°C × 9/5) + 32 &nbsp;|&nbsp; °C → K: °C + 273.15</p>
+</div>
+
+<script>
+  let activeUnit = 'C';
+
+  const unitNames = { C: 'Celsius', F: 'Fahrenheit', K: 'Kelvin' };
+  const unitSymbols = { C: '°C', F: '°F', K: 'K' };
+
+  const formulas = {
+    C: '°C → °F: (°C × 9/5) + 32 &nbsp;|&nbsp; °C → K: °C + 273.15',
+    F: '°F → °C: (°F − 32) × 5/9 &nbsp;|&nbsp; °F → K: (°F − 32) × 5/9 + 273.15',
+    K: 'K → °C: K − 273.15 &nbsp;|&nbsp; K → °F: (K − 273.15) × 9/5 + 32',
+  };
+
+  function setUnit(unit) {
+    activeUnit = unit;
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['C','F','K'][i] === unit);
+    });
+    document.getElementById('inputLabel').textContent = `Temperatura en ${unitNames[unit]}`;
+    document.getElementById('formulaNote').innerHTML = formulas[unit];
+    convert();
+  }
+
+  function toC(val, from) {
+    if (from === 'C') return val;
+    if (from === 'F') return (val - 32) * 5 / 9;
+    if (from === 'K') return val - 273.15;
+  }
+
+  function fromC(celsius, to) {
+    if (to === 'C') return celsius;
+    if (to === 'F') return celsius * 9 / 5 + 32;
+    if (to === 'K') return celsius + 273.15;
+  }
+
+  function fmt(n) {
+    if (isNaN(n)) return '—';
+    return Number.isInteger(n) ? n.toString() : n.toFixed(4).replace(/\.?0+$/, '');
+  }
+
+  function convert() {
+    const raw = parseFloat(document.getElementById('tempInput').value);
+    const celsius = isNaN(raw) ? NaN : toC(raw, activeUnit);
+    const units = ['C','F','K'];
+    const container = document.getElementById('results');
+    container.innerHTML = units.map(u => {
+      const val = isNaN(celsius) ? '—' : fmt(fromC(celsius, u));
+      const isSource = u === activeUnit;
+      return `
+        <div class="result-row${isSource ? ' highlight' : ''}">
+          <span class="result-row__label">${unitNames[u]}</span>
+          <span>
+            <span class="result-row__value">${val}</span>
+            <span class="result-row__unit">${unitSymbols[u]}</span>
+          </span>
+        </div>`;
+    }).join('');
+  }
+
+  convert();
+</script>
+</body>
+</html>
